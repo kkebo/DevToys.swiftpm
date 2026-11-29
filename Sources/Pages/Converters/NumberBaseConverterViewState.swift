@@ -10,32 +10,16 @@ final class NumberBaseConverterViewState {
         didSet { self.updateOutputValues() }
     }
     var hexadecimal = "" {
-        didSet {
-            if self.inputType == .hexadecimal {
-                self.updateInputValue(from: self.hexadecimal)
-            }
-        }
+        didSet { self.updateInputValueFromHexadecimal() }
     }
     var decimal = "" {
-        didSet {
-            if self.inputType == .decimal {
-                self.updateInputValue(from: self.decimal)
-            }
-        }
+        didSet { self.updateInputValueFromDecimal() }
     }
     var octal = "" {
-        didSet {
-            if self.inputType == .octal {
-                self.updateInputValue(from: self.octal)
-            }
-        }
+        didSet { self.updateInputValueFromOctal() }
     }
     var binary = "" {
-        didSet {
-            if self.inputType == .binary {
-                self.updateInputValue(from: self.binary)
-            }
-        }
+        didSet { self.updateInputValueFromBinary() }
     }
 
     var input: String {
@@ -47,68 +31,56 @@ final class NumberBaseConverterViewState {
         }
     }
 
-    private func updateInputValue(from input: String) {
-        if input.hasPrefix("-") {
-            guard self.inputType == .decimal else {
-                self.inputValue = nil
-                return
-            }
-            self.inputValue = .init(
-                String(input.filter { $0 != "," }),
-                radix: self.inputType.radix,
-            )
-        } else {
-            self.inputValue = UInt64(
-                String(input.filter { !$0.isWhitespace }),
-                radix: self.inputType.radix,
-            )
-            .map(Int64.init(bitPattern:))
-        }
+    private func updateInputValueFromHexadecimal() {
+        guard self.inputType == .hexadecimal else { return }
+        self.inputValue = self.converter.parse(self.hexadecimal, as: .hexadecimal)
+    }
+
+    private func updateInputValueFromDecimal() {
+        guard self.inputType == .decimal else { return }
+        self.inputValue = self.converter.parse(self.decimal, as: .decimal)
+    }
+
+    private func updateInputValueFromOctal() {
+        guard self.inputType == .octal else { return }
+        self.inputValue = self.converter.parse(self.octal, as: .octal)
+    }
+
+    private func updateInputValueFromBinary() {
+        guard self.inputType == .binary else { return }
+        self.inputValue = self.converter.parse(self.binary, as: .binary)
     }
 
     private func updateOutputValues() {
-        switch (self.inputValue, self.inputType) {
-        case (let value?, .hexadecimal):
-            self.decimal = self.converter.convert(value, to: .decimal)
-            self.octal = self.converter.convert(value, to: .octal)
-            self.binary = self.converter.convert(value, to: .binary)
-        case (let value?, .decimal):
-            self.hexadecimal = self.converter.convert(
-                value,
-                to: .hexadecimal,
-            )
-            self.octal = self.converter.convert(value, to: .octal)
-            self.binary = self.converter.convert(value, to: .binary)
-        case (let value?, .octal):
-            self.hexadecimal = self.converter.convert(
-                value,
-                to: .hexadecimal,
-            )
-            self.decimal = self.converter.convert(value, to: .decimal)
-            self.binary = self.converter.convert(value, to: .binary)
-        case (let value?, .binary):
-            self.hexadecimal = self.converter.convert(
-                value,
-                to: .hexadecimal,
-            )
-            self.decimal = self.converter.convert(value, to: .decimal)
-            self.octal = self.converter.convert(value, to: .octal)
-        case (.none, .hexadecimal):
-            self.decimal.removeAll()
-            self.octal.removeAll()
-            self.binary.removeAll()
-        case (.none, .decimal):
-            self.hexadecimal.removeAll()
-            self.octal.removeAll()
-            self.binary.removeAll()
-        case (.none, .octal):
-            self.hexadecimal.removeAll()
-            self.decimal.removeAll()
-            self.binary.removeAll()
-        case (.none, .binary):
-            self.hexadecimal.removeAll()
-            self.decimal.removeAll()
-            self.octal.removeAll()
+        if let value = self.inputValue {
+            if self.inputType != .hexadecimal {
+                self.hexadecimal = self.converter.convert(
+                    value,
+                    to: .hexadecimal,
+                )
+            }
+            if self.inputType != .decimal {
+                self.decimal = self.converter.convert(value, to: .decimal)
+            }
+            if self.inputType != .octal {
+                self.octal = self.converter.convert(value, to: .octal)
+            }
+            if self.inputType != .binary {
+                self.binary = self.converter.convert(value, to: .binary)
+            }
+        } else {
+            if self.inputType != .hexadecimal {
+                self.hexadecimal.removeAll()
+            }
+            if self.inputType != .decimal {
+                self.decimal.removeAll()
+            }
+            if self.inputType != .octal {
+                self.octal.removeAll()
+            }
+            if self.inputType != .binary {
+                self.binary.removeAll()
+            }
         }
     }
 
