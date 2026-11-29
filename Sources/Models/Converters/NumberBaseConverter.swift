@@ -63,18 +63,18 @@ struct NumberBaseConverter {
     }
 
     func parse(_ s: String, as type: NumberType) -> Int64? {
-        guard s.hasPrefix("-") else {
-            return UInt64(
-                String(s.filter { !$0.isWhitespace }),
+        if type == .decimal {
+            .init(
+                String(s.filter { !$0.isWhitespace && $0 != "," }),
+                radix: type.radix,
+            )
+        } else {
+            UInt64(
+                String(s.filter { !$0.isWhitespace && $0 != "," }),
                 radix: type.radix,
             )
             .map(Int64.init(bitPattern:))
         }
-        guard type == .decimal else { return nil }
-        return .init(
-            String(s.filter { $0 != "," }),
-            radix: type.radix,
-        )
     }
 }
 
@@ -160,7 +160,15 @@ struct NumberBaseConverter {
             let converter = NumberBaseConverter()
             AssertEqual(
                 123_498_765,
+                other: converter.parse("75C,710D", as: .hexadecimal),
+            )
+            AssertEqual(
+                123_498_765,
                 other: converter.parse("75C 710D", as: .hexadecimal),
+            )
+            AssertEqual(
+                123_498_765,
+                other: converter.parse("75C710D", as: .hexadecimal),
             )
             AssertEqual(
                 -1,
@@ -168,10 +176,6 @@ struct NumberBaseConverter {
                     "FFFF FFFF FFFF FFFF",
                     as: .hexadecimal,
                 ),
-            )
-            AssertEqual(
-                123_498_765,
-                other: converter.parse("75C710D", as: .hexadecimal),
             )
         }
 
@@ -181,18 +185,30 @@ struct NumberBaseConverter {
                 123_498_765,
                 other: converter.parse("123,498,765", as: .decimal),
             )
-            AssertEqual(-1, other: converter.parse("-1", as: .decimal))
+            AssertEqual(
+                123_498_765,
+                other: converter.parse("123 498 765", as: .decimal),
+            )
             AssertEqual(
                 123_498_765,
                 other: converter.parse("123498765", as: .decimal),
             )
+            AssertEqual(-1, other: converter.parse("-1", as: .decimal))
         }
 
         func testParseAsOctal() {
             let converter = NumberBaseConverter()
             AssertEqual(
                 123_498_765,
+                other: converter.parse("727,070,415", as: .octal),
+            )
+            AssertEqual(
+                123_498_765,
                 other: converter.parse("727 070 415", as: .octal),
+            )
+            AssertEqual(
+                123_498_765,
+                other: converter.parse("727070415", as: .octal),
             )
             AssertEqual(
                 -1,
@@ -201,10 +217,6 @@ struct NumberBaseConverter {
                     as: .octal,
                 ),
             )
-            AssertEqual(
-                123_498_765,
-                other: converter.parse("727070415", as: .octal),
-            )
         }
 
         func testParseAsBinary() {
@@ -212,14 +224,14 @@ struct NumberBaseConverter {
             AssertEqual(
                 123_498_765,
                 other: converter.parse(
-                    "0111 0101 1100 0111 0001 0000 1101",
+                    "0111,0101,1100,0111,0001,0000,1101",
                     as: .binary,
                 ),
             )
             AssertEqual(
-                -1,
+                123_498_765,
                 other: converter.parse(
-                    "1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111",
+                    "0111 0101 1100 0111 0001 0000 1101",
                     as: .binary,
                 ),
             )
@@ -230,6 +242,67 @@ struct NumberBaseConverter {
                     as: .binary,
                 ),
             )
+            AssertEqual(
+                -1,
+                other: converter.parse(
+                    "1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111",
+                    as: .binary,
+                ),
+            )
+        }
+
+        func testParseInvalidString() {
+            let converter = NumberBaseConverter()
+            AssertEqual(nil, other: converter.parse("", as: .hexadecimal))
+            AssertEqual(nil, other: converter.parse("", as: .decimal))
+            AssertEqual(nil, other: converter.parse("", as: .octal))
+            AssertEqual(nil, other: converter.parse("", as: .binary))
+            AssertEqual(nil, other: converter.parse(" ", as: .hexadecimal))
+            AssertEqual(nil, other: converter.parse(" ", as: .decimal))
+            AssertEqual(nil, other: converter.parse(" ", as: .octal))
+            AssertEqual(nil, other: converter.parse(" ", as: .binary))
+            AssertEqual(nil, other: converter.parse("-", as: .hexadecimal))
+            AssertEqual(nil, other: converter.parse("-", as: .decimal))
+            AssertEqual(nil, other: converter.parse("-", as: .octal))
+            AssertEqual(nil, other: converter.parse("-", as: .binary))
+            AssertEqual(nil, other: converter.parse(",", as: .hexadecimal))
+            AssertEqual(nil, other: converter.parse(",", as: .decimal))
+            AssertEqual(nil, other: converter.parse(",", as: .octal))
+            AssertEqual(nil, other: converter.parse(",", as: .binary))
+            AssertEqual(nil, other: converter.parse("-1", as: .hexadecimal))
+            AssertEqual(nil, other: converter.parse("-1", as: .octal))
+            AssertEqual(nil, other: converter.parse("-1", as: .binary))
+        }
+
+        func testParseEdgeCases() {
+            let converter = NumberBaseConverter()
+            AssertEqual(-1, other: converter.parse(" -1", as: .decimal))
+            AssertEqual(-1, other: converter.parse("- 1", as: .decimal))
+            AssertEqual(-1, other: converter.parse("-1 ", as: .decimal))
+            AssertEqual(-1, other: converter.parse(",-1", as: .decimal))
+            AssertEqual(-1, other: converter.parse("-,1", as: .decimal))
+            AssertEqual(-1, other: converter.parse("-1,", as: .decimal))
+            AssertEqual(-1, other: converter.parse(", -1", as: .decimal))
+            AssertEqual(1, other: converter.parse(" 1", as: .hexadecimal))
+            AssertEqual(1, other: converter.parse(" 1", as: .decimal))
+            AssertEqual(1, other: converter.parse(" 1", as: .octal))
+            AssertEqual(1, other: converter.parse(" 1", as: .binary))
+            AssertEqual(1, other: converter.parse("1 ", as: .hexadecimal))
+            AssertEqual(1, other: converter.parse("1 ", as: .decimal))
+            AssertEqual(1, other: converter.parse("1 ", as: .octal))
+            AssertEqual(1, other: converter.parse("1 ", as: .binary))
+            AssertEqual(1, other: converter.parse(",1", as: .hexadecimal))
+            AssertEqual(1, other: converter.parse(",1", as: .decimal))
+            AssertEqual(1, other: converter.parse(",1", as: .octal))
+            AssertEqual(1, other: converter.parse(",1", as: .binary))
+            AssertEqual(1, other: converter.parse("1,", as: .hexadecimal))
+            AssertEqual(1, other: converter.parse("1,", as: .decimal))
+            AssertEqual(1, other: converter.parse("1,", as: .octal))
+            AssertEqual(1, other: converter.parse("1,", as: .binary))
+            AssertEqual(1, other: converter.parse(", 1", as: .hexadecimal))
+            AssertEqual(1, other: converter.parse(", 1", as: .decimal))
+            AssertEqual(1, other: converter.parse(", 1", as: .octal))
+            AssertEqual(1, other: converter.parse(", 1", as: .binary))
         }
     }
 #endif
