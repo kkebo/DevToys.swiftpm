@@ -1,5 +1,5 @@
 {
-  "originHash" : "8d0287a3152230f6d2bedf180a9702888499e630a658bb064e2e3bbbe88a85a2",
+  "originHash" : "233419a63ec76a6d9ad0b3984cf691094ad02bcfef7b175c672024da7c126b9d",
   "pins" : [
     {
       "identity" : "codeeditorview",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kkebo/html-entity-coder",
       "state" : {
-        "revision" : "78ab7cbfa4de21282d02117b12990d306780b324",
-        "version" : "1.0.1"
+        "revision" : "e51ffbffc16209dae09e8ee7752b3efafbefd4b3",
+        "version" : "1.1.0"
       }
     },
     {
