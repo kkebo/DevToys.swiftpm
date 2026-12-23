@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/auth0/JWTDecode.swift",
       "state" : {
-        "revision" : "c4e60d71afb09c1e7f8a11a7db629469da92630b",
-        "version" : "4.0.0"
+        "revision" : "29d9624052dfadcb56ad6bc859466ddfa71d4558",
+        "version" : "4.1.0"
       }
     },
     {
